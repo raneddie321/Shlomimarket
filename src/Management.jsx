@@ -12,6 +12,8 @@ import {
 import { dict, langs, codes } from './i18n'
 import { call } from './common'
 import Admin from './Admin'
+import { stopAlerts } from './Alerts'
+import { AutoSync } from './AutoSync'
 export default function Management() {
   const [l, language] = useState(
       Number(localStorage.getItem('managerLang') || 0),
@@ -91,6 +93,7 @@ export default function Management() {
           }}
           exit={() =>
             task(async () => {
+              await stopAlerts().catch(() => {})
               await call('logout')
               login(null)
             })
@@ -163,6 +166,7 @@ export function Connections({ db, task, load, t, l, toast, busy }) {
     [category, choose] = useState('')
   return (
     <div className="connection">
+      <AutoSync {...{ db, task, load, t, l, toast, busy }} />
       <section>
         <h3>
           <Database /> {t('aviv')}

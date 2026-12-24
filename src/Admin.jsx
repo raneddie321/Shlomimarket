@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Connections } from './Management'
+import { Alerts } from './Alerts'
 import Papa from 'papaparse'
 import {
   ChartNoAxesCombined,
@@ -596,6 +597,18 @@ export default function Admin({
               {['brand', 'barcode', 'unit'].map((k) => field(k))}
               {['price', 'sale', 'stock'].map((k) => field(k, 'number'))}
             </div>
+            <button
+              disabled={busy || !/^\d{8,14}$/.test(row.barcode || '')}
+              onClick={() =>
+                task(async () => {
+                  const img = await call('findImage', { barcode: row.barcode })
+                  if (img) edit({ ...row, img })
+                  toast(img ? 'imagesFound' : 'imagesNone')
+                })
+              }
+            >
+              <Image size={18} /> {t('findImage')}
+            </button>
             <div className="actions">
               {['fresh', 'featured', 'active'].map((k) => field(k, 'checkbox'))}
             </div>
@@ -1088,7 +1101,7 @@ export default function Admin({
           )}
         {page === 'notifications' && (
           <>
-            <p>Email · WhatsApp — {t('offline')}</p>
+            <Alerts {...{ t, task, busy, toast }} />
             {table(
               'date notifications id',
               sort(notifications).filter(query),

@@ -7,6 +7,58 @@ import { growReady, createPayment } from '../integrations/grow.js'
 import { run, storefront, hash, token, digest, media } from '../db.js'
 import { quote } from '../pricing.js'
 import { randomInt } from 'node:crypto'
+import { waitUntil } from '@vercel/functions'
+import { opsGet, opsPut } from '../db.js'
+import { tick, getConfig } from '../integrations/auto.js'
+import { findImage, fillImages, imageBarcode } from '../integrations/images.js'
+import {
+  publicKey,
+  subscribe,
+  unsubscribe,
+  pushStaff,
+  orderMessage,
+} from '../integrations/push.js'
+// Store traffic keeps the sync fresh between scheduler runs without delaying anyone.
+let nextTick = 0
+function background() {
+  if (!process.env.VERCEL || Date.now() < nextTick) return
+  nextTick = Date.now() + 60000
+  waitUntil(tick().catch((e) => console.error('sync', e.code || e.name)))
+}
+const staffActions = ['pushKey', 'subscribe', 'unsubscribe', 'pushTest']
+const managerActions = ['autoState', 'autoConfig', 'findImage', 'findImages']
+async function operations(a, v, user) {
+  if (a === 'pushKey') return publicKey()
+  if (a === 'subscribe') return (await subscribe(user.id, v), true)
+  if (a === 'unsubscribe') return (await unsubscribe(user.id, v.endpoint), true)
+  if (a === 'pushTest')
+    return pushStaff(
+      {
+        title: 'שלומי מרקט',
+        body: 'ההתראות פועלות במכשיר הזה',
+        tag: 'test',
+        url: '/admin',
+      },
+      { roles: allowed, user: user.id },
+    )
+  if (a === 'autoState')
+    return { config: await getConfig(), sync: await opsGet('sync') }
+  if (a === 'autoConfig') {
+    check(
+      ['auto', 'publish', 'images'].every((k) => typeof v[k] === 'boolean') &&
+        Number.isSafeInteger(v.cat) &&
+        (!v.auto || v.cat),
+    )
+    const { auto, publish, images, cat } = v
+    await opsPut('config', { auto, publish, images, cat })
+    return true
+  }
+  if (a === 'findImage') {
+    check(imageBarcode(v.barcode))
+    return findImage(v.barcode)
+  }
+  return fillImages(20)
+}
 function check(test, msg = 'invalid') {
   if (!test) throw Error(msg)
 }
@@ -106,11 +158,22 @@ export default async function handler(req, res) {
     }
     if (a === 'init') {
       const data = await storefront(sid)
+      background()
       return res.json({
         ...data,
         online: growReady(),
         accepting: data.demo || Boolean(openStore(data.settings)),
       })
+    }
+    if (staffActions.includes(a) || managerActions.includes(a)) {
+      const user = await run((d) => sessionUser(d, sid))
+      check(
+        (staffActions.includes(a) ? allowed : ['owner', 'manager']).includes(
+          user?.role,
+        ),
+        'denied',
+      )
+      return res.json(await operations(a, v, user))
     }
     let feed
     if (['syncPreview', 'syncApply', 'importDrafts'].includes(a)) {
@@ -662,6 +725,10 @@ export default async function handler(req, res) {
       })
       return res.json({ id: order.id, redirect: payment.url })
     }
+    // startPayment is false only for a newly stored order that needs no online payment.
+    if (a === 'order' && result.startPayment === false)
+      await pushStaff(orderMessage(result))
+    if (a === 'admin') background()
     res.json(result)
   } catch (e) {
     let error = [

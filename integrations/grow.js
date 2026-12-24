@@ -107,7 +107,13 @@ export async function verifyPayment(
     throw Error('denied')
   return tx
 }
-export async function receivePayment(input, send = grow, transaction = run) {
+export async function receivePayment(
+  input,
+  send = grow,
+  transaction = run,
+  onPaid = async () => {},
+) {
+  let paid
   const [record, order] = await transaction((d) => {
     const rec = d.payments.find((x) => x.id === String(input.processId))
     return [rec, d.orders.find((o) => o.id === rec?.order)]
@@ -115,6 +121,7 @@ export async function receivePayment(input, send = grow, transaction = run) {
   const tx = await verifyPayment(record, order, input, send)
   const transactionId = String(tx.transactionId)
   const acknowledged = await transaction((d) => {
+    paid = null
     const rec = d.payments.find((x) => x.id === record.id)
     const o = d.orders.find((x) => x.id === record.order)
     if (
@@ -138,9 +145,11 @@ export async function receivePayment(input, send = grow, transaction = run) {
         ref: o.id,
         date: Date.now(),
       })
+      paid = o
     }
     return rec.acknowledged
   })
+  if (paid) await onPaid(paid)
   if (!acknowledged) {
     const payload = { processId: record.id, processToken: record.secret }
     for (const k of [

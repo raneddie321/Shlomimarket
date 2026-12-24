@@ -64,7 +64,8 @@ export async function fetchInventory(env = process.env, request = fetch) {
       inventory.set(barcode, +count)
       if (map.name && map.price) {
         const name = read(row, map.name),
-          price = read(row, map.price)
+          price = read(row, map.price),
+          category = map.category && read(row, map.category)
         if (
           typeof name === 'string' &&
           name.trim() &&
@@ -76,6 +77,7 @@ export async function fetchInventory(env = process.env, request = fetch) {
             name: name.trim().slice(0, 160),
             price: +price,
             stock: +count,
+            ...(typeof category === 'string' && { category: category.trim() }),
           })
       }
     }

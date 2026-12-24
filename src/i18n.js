@@ -2,6 +2,26 @@ export const langs = ['עברית', 'English', 'العربية', 'Русский
 export const codes = ['he', 'en', 'ar', 'ru']
 export const dict = Object.fromEntries(
   `drafts|ייבוא מוצרים כטיוטות|Import drafts|استيراد مسودات|Импорт черновиков
+alertsEnable|הפעלת התראות במכשיר הזה|Enable alerts on this device|تفعيل التنبيهات على هذا الجهاز|Включить уведомления на этом устройстве
+alertsExplain|קבלו התראה לטלפון או למחשב על כל הזמנה חדשה, גם כשהמסך סגור.|Get an alert on this phone or computer for every new order, even when this page is closed.|احصل على تنبيه لكل طلب جديد حتى عند إغلاق الصفحة.|Получайте уведомление о каждом новом заказе, даже когда страница закрыта.
+alertsOn|ההתראות פועלות במכשיר הזה|Alerts are on for this device|التنبيهات مفعلة على هذا الجهاز|Уведомления включены на этом устройстве
+alertsStop|כיבוי|Turn off|إيقاف|Отключить
+alertsTest|שליחת התראת בדיקה|Send a test alert|إرسال تنبيه تجريبي|Отправить тест
+alertsSent|התראת הבדיקה נשלחה|Test alert sent|تم إرسال التنبيه|Тест отправлен
+alertsFailed|ההתראה לא נשלחה. כבו והפעילו מחדש.|Alert not sent. Turn alerts off and on again.|لم يتم الإرسال. أعد تفعيل التنبيهات.|Не отправлено. Включите уведомления заново.
+alertsBlocked|ההתראות חסומות. אשרו התראות בהגדרות הדפדפן.|Alerts are blocked. Allow notifications in browser settings.|التنبيهات محظورة. اسمح بها في إعدادات المتصفح.|Уведомления заблокированы. Разрешите их в настройках браузера.
+alertsBrowser|כדי לקבל התראות, פתחו את דף הניהול ב־Chrome ובחרו התקנת אפליקציה. ב־iPhone פתחו ב־Safari והוסיפו למסך הבית.|For alerts, open the admin page in Chrome and choose Install app. On iPhone, open it in Safari and add it to the Home Screen.|للتنبيهات افتح صفحة الإدارة في Chrome وثبّت التطبيق. على iPhone افتحها في Safari وأضفها إلى الشاشة الرئيسية.|Для уведомлений откройте страницу управления в Chrome и установите приложение. На iPhone откройте в Safari и добавьте на экран «Домой».
+autoTitle|סנכרון אוטומטי|Automatic sync|مزامنة تلقائية|Автосинхронизация
+autoExplain|לפני ההפעלה בדקו בתצוגה המקדימה שהסניף, המחירים והכמויות נכונים.|Before enabling, use the preview to check the branch, prices and quantities.|قبل التفعيل تحقق من الفرع والأسعار والكميات في المعاينة.|Перед включением проверьте в просмотре филиал, цены и остатки.
+auto_auto|עדכון מלאי, מחיר ושם מהקופה|Update stock, price and name from the register|تحديث المخزون والسعر والاسم من الصندوق|Обновлять остатки, цены и названия из кассы
+auto_publish|פרסום מוצרים חדשים מיד|Publish new products immediately|نشر المنتجات الجديدة فوراً|Сразу публиковать новые товары
+auto_images|השלמת תמונות חסרות לפי ברקוד|Fill missing photos by barcode|إكمال الصور الناقصة حسب الباركود|Добавлять недостающие фото по штрихкоду
+autoCat|קטגוריה למוצרים חדשים|Category for new products|قسم المنتجات الجديدة|Категория новых товаров
+autoUpdated|עודכנו|Updated|تم التحديث|Обновлено
+findImage|חיפוש תמונה לפי ברקוד|Find photo by barcode|بحث عن صورة بالباركود|Найти фото по штрихкоду
+findImages|השלמת תמונות עכשיו|Find missing photos now|إكمال الصور الآن|Найти фото сейчас
+imagesFound|נמצאה תמונה. בדקו שהיא מתאימה.|Photo found. Check that it matches.|تم العثور على صورة. تحقق منها.|Фото найдено. Проверьте его.
+imagesNone|לא נמצאו תמונות|No photos found|لم يتم العثور على صور|Фото не найдены
 draft|טיוטה|Draft|مسودة|Черновик
 imported|טיוטות נשמרו|Drafts saved|تم حفظ المسودات|Черновики сохранены
 draftExplanation|עד 100 בכל פעם. כל הפריטים יישמרו בקטגוריה שנבחרה כשהם לא פעילים. בדקו מחירים ויחידות לפני הפעלה.|Up to 100 inactive items in the selected category. Verify price and unit before activation.|حتى ١٠٠ منتج غير نشط في القسم المحدد. تحقق من السعر والوحدة.|До 100 неактивных товаров. Проверьте цены и единицы перед публикацией.

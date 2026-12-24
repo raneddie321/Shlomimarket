@@ -36,3 +36,31 @@ self.addEventListener('fetch', (e) => {
       ),
     )
 })
+
+self.addEventListener('push', (e) => {
+  let m = {}
+  try {
+    m = e.data.json()
+  } catch {}
+  e.waitUntil(
+    self.registration.showNotification(m.title || 'שלומי מרקט', {
+      body: m.body,
+      tag: m.tag,
+      icon: '/small.png',
+      badge: '/small.png',
+      dir: 'rtl',
+      lang: 'he',
+      data: { url: m.url || '/admin' },
+    }),
+  )
+})
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close()
+  const url = new URL(e.notification.data.url, location.origin)
+  e.waitUntil(
+    clients.matchAll({ type: 'window' }).then((all) => {
+      const open = all.find((c) => new URL(c.url).pathname === url.pathname)
+      return open ? open.focus() : clients.openWindow(url.href)
+    }),
+  )
+})

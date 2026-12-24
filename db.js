@@ -248,3 +248,66 @@ export async function indexes() {
       `create ${unique ? 'unique' : ''} index if not exists ${tbl(table)}_${key} on ${tbl(table)} ((data->>'${key}'))`,
     )
 }
+
+// Operational records (push devices, sync state) live outside run() so they never
+// reach the public catalog. The table is created on demand for existing databases.
+let opsReady
+async function createOps() {
+  try {
+    await sql.query(
+      `create table if not exists ${tbl('ops')} (id text primary key, data jsonb not null)`,
+    )
+  } catch (e) {
+    // Two instances may create it at the same moment.
+    if (['23505', '42P07'].includes(e.code)) return
+    opsReady = null
+    throw e
+  }
+}
+const ops = () => (opsReady ??= createOps())
+export async function opsGet(id) {
+  await ops()
+  return (
+    await sql.query(`select data from ${tbl('ops')} where id=$1`, [id])
+  )[0]?.data
+}
+export async function opsList(prefix) {
+  await ops()
+  return sql.query(
+    `select id,data from ${tbl('ops')} where starts_with(id,$1)`,
+    [prefix],
+  )
+}
+export async function opsPut(id, data, replace = true) {
+  await ops()
+  await sql.query(
+    `insert into ${tbl('ops')} values($1,$2) on conflict(id) do ${replace ? 'update set data=excluded.data' : 'nothing'}`,
+    [id, JSON.stringify(data)],
+  )
+}
+export async function opsDelete(id) {
+  await ops()
+  await sql.query(`delete from ${tbl('ops')} where id=$1`, [id])
+}
+// Only one caller wins the lease until it expires.
+export async function lease(id, ms, now = Date.now()) {
+  await ops()
+  const rows = await sql.query(
+    `insert into ${tbl('ops')} as o values($1,$2) on conflict(id) do update set data=excluded.data where (o.data->>'until')::bigint<=$3 returning id`,
+    [id, JSON.stringify({ until: now + ms }), now],
+  )
+  return rows.length === 1
+}
+export async function staffWithRole(roles) {
+  const rows = await sql.query(
+    `select id from ${tbl('users')} where data->>'role'=any($1::text[])`,
+    [roles],
+  )
+  return new Set(rows.map((r) => r.id))
+}
+export async function missingImages(before, limit) {
+  return sql.query(
+    `select id,data->>'barcode' as barcode from ${tbl('products')} where coalesce(data->>'img','')='' and data->>'barcode' ~ '^[0-9]{8,14}$' and coalesce((data->>'imgTried')::bigint,0)<$1 order by id limit $2`,
+    [before, limit],
+  )
+}
