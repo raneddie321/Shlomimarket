@@ -67,7 +67,10 @@ try {
   await click('.quickGrid button:nth-child(4)')
   await el('.connection').waitFor()
   await p.screenshot({ path: '/tmp/link.png' })
-  assert.equal(await el('.connection button').isDisabled(), true)
+  assert.equal(
+    await p.getByRole('button', { name: 'תצוגה מקדימה' }).isDisabled(),
+    true,
+  )
   await click('main > .line .actions button:last-child')
   await el('.staffLogin').waitFor()
   assert.deepEqual(errors, [])

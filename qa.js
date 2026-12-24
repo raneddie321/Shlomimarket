@@ -117,6 +117,11 @@ try {
     (await admin('admin')).products.find((p) => p.id === prod.id).stock,
     1,
   )
+  await admin('delete', prod, 'products', 'conflict')
+  const open = state.orders.find(
+    (x) => x.id !== o.id && x.items.some((i) => i.id === prod.id),
+  )
+  await admin('status', { id: open.id, status: 6 })
   await admin('delete', prod, 'products')
   await admin(
     'delete',

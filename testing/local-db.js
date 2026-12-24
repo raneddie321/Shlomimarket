@@ -2,7 +2,7 @@
 import { registerHooks } from 'node:module'
 const url = new URL('./pglite-neon.js', import.meta.url).href
 process.env.DATABASE_URL = 'postgres://local.invalid/test'
-process.env.MARKET_SPACE = 'staging'
+process.env.MARKET_SPACE ||= 'staging'
 process.env.STORE_OWNER_PASSWORD ||= 'local-test-owner'
 registerHooks({
   resolve: (name, context, next) =>

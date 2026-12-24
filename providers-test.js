@@ -101,6 +101,15 @@ await request(
   { ...p, active: true, previousStock: p.stock },
   'products',
 )
+const { settings } = await request('admin')
+await request('settings', {
+  ...settings,
+  phone: '0500000000',
+  address: 'QA',
+  terms: 'QA TERMS',
+  cash: true,
+  accepting: true,
+})
 quantity = 8
 const check = await request('syncPreview')
 quantity = 7
