@@ -1,0 +1,29 @@
+{
+  "name": "shlomi-market",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node --env-file-if-exists=.env --test pricing.test.js integrations.test.js",
+    "build": "vite build",
+    "dev": "node --env-file=.env dev.js",
+    "setup": "node --env-file=.env setup.js",
+    "qa": "node --env-file=.env qa.js && node flow.js",
+    "postbuild": "node postbuild.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "module",
+  "dependencies": {
+    "@fontsource/assistant": "^5.3.1",
+    "@neondatabase/serverless": "^1.2.2",
+    "lucide-react": "^1.91.0",
+    "papaparse": "^5.7.2",
+    "playwright": "^1.66.0",
+    "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.3"
+  },
+  "private": true
+}
