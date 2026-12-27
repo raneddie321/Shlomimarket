@@ -13,7 +13,6 @@ const { default: handler } = await import('./api/shop.js')
 const { fetchInventory } = await import('./integrations/aviv.js')
 const { applyFeed } = await import('./integrations/auto.js')
 const { reportSales } = await import('./integrations/sales.js')
-const { reconcilePayments } = await import('./integrations/grow.js')
 const env = { ...process.env }
 const row = (barcode, more) => ({
   barcode,
@@ -184,7 +183,7 @@ test('web sales reach the register once, retry, and are cancelled', async () => 
   await addOrder({
     id: 3,
     date: Date.now() + 1000,
-    payment: 'grow',
+    payment: 'paypal',
     paymentStatus: 'pending',
   })
   assert.equal((await go()).failed, 1)
@@ -203,57 +202,4 @@ test('web sales reach the register once, retry, and are cancelled', async () => 
     sent.slice(2).map((m) => m.id),
     ['web-2-cancel'],
   )
-})
-test('lost payment callbacks are recovered and abandoned checkouts free stock', async () => {
-  await db.run((d) => (d.orders.find((o) => o.id === 3).status = 6))
-  const old = Date.now() - 3 * 3600000
-  let product
-  for (const id of [11, 12, 13]) {
-    product = await addOrder({
-      id,
-      date: old,
-      payment: 'grow',
-      paymentStatus: 'pending',
-    })
-    await db.run((d) =>
-      d.payments.push({ id: 'p' + id, secret: 's' + id, order: id }),
-    )
-  }
-  const alerts = []
-  const send = async (method, v) => {
-    if (method === 'approveTransaction') return
-    if (v.processId === 'p13') throw Error('growError')
-    return {
-      processId: v.processId,
-      processToken: v.processToken,
-      transactions:
-        v.processId === 'p11'
-          ? [
-              {
-                transactionId: '9',
-                transactionToken: 'k',
-                statusCode: '2',
-                sum: '9.90',
-              },
-            ]
-          : [],
-    }
-  }
-  const alert = async (o) => alerts.push(o.id)
-  assert.deepEqual(await reconcilePayments(send, undefined, alert), {
-    paid: 1,
-    expired: 1,
-  })
-  assert.equal((await order(11)).paymentStatus, 'paid')
-  assert.deepEqual(
-    [(await order(12)).status, (await order(12)).paymentStatus],
-    [6, 'failed'],
-  )
-  assert.equal((await order(13)).paymentStatus, 'pending', 'unclear: untouched')
-  assert.deepEqual(alerts, [11])
-  assert.equal(
-    await db.run((d) => d.products.find((p) => p.id === product).stock),
-    7,
-  )
-  assert.equal((await reconcilePayments(send, undefined, alert)).paid, 0)
 })

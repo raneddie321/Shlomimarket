@@ -49,7 +49,7 @@ await staff('settings', {
 })
 body.revision++
 await guest('order', { ...body, agreed: '' }, null, 'termsError')
-await guest('order', { ...body, payment: 'grow' }, null, 'invalid')
+await guest('order', { ...body, payment: 'paypal' }, null, 'invalid')
 await guest('order', { ...body, total: 1 }, null, 'changed')
 const [a, b] = await Promise.all([guest('order', body), guest('order', body)])
 assert.equal(a.id, b.id)

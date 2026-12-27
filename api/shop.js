@@ -3,7 +3,14 @@ import {
   fetchInventory,
   planInventory,
 } from '../integrations/aviv.js'
-import { growReady, createPayment, release } from '../integrations/grow.js'
+import {
+  paypalReady,
+  createPayment,
+  settlePayment,
+  confirmRefund,
+  release,
+} from '../integrations/paypal.js'
+import { onPaid } from '../integrations/paid.js'
 import { run, storefront, hash, token, digest, media } from '../db.js'
 import { quote } from '../pricing.js'
 import { randomInt } from 'node:crypto'
@@ -122,7 +129,7 @@ function openStore(s) {
     s.phone &&
     s.address &&
     s.terms?.trim() &&
-    (s.cash || growReady())
+    (s.cash || paypalReady())
   )
 }
 export default async function handler(req, res) {
@@ -159,7 +166,7 @@ export default async function handler(req, res) {
       background()
       return reply(req, res, {
         ...data,
-        online: growReady(),
+        online: paypalReady(),
         accepting: data.demo || Boolean(openStore(data.settings)),
       })
     }
@@ -172,6 +179,29 @@ export default async function handler(req, res) {
         'denied',
       )
       return res.json(await operations(a, v, user))
+    }
+    // The buyer is back from PayPal, or staff refunded there: ask PayPal first.
+    if (a === 'paymentState' && paypalReady() && typeof v.ref === 'string') {
+      const id = await run(
+        (d) => d.payments.find((x) => x.ref === v.ref && !x.transactionId)?.id,
+      )
+      if (id)
+        await settlePayment(id, { onPaid }).catch((e) =>
+          console.error('paypal', e.message),
+        )
+    }
+    if (a === 'status' && v.status === 6 && paypalReady()) {
+      const refundable = await run(
+        (d) =>
+          ['owner', 'manager', 'orders'].includes(sessionUser(d, sid)?.role) &&
+          d.orders.some(
+            (o) =>
+              o.id === v.id &&
+              o.payment === 'paypal' &&
+              o.paymentStatus === 'paid',
+          ),
+      )
+      if (refundable) await confirmRefund(v.id).catch(() => {})
     }
     let feed
     if (['syncPreview', 'syncApply', 'importDrafts'].includes(a)) {
@@ -379,13 +409,14 @@ export default async function handler(req, res) {
             )
             const rec = d.payments.find((x) => x.order === previous.id)
             if (previous.status === 6 || previous.paymentStatus === 'failed')
-              throw Error('growError')
+              throw Error('paymentError')
             if (previous.paymentStatus === 'pending' && !rec)
               throw Error('retry')
             return {
               ...publicOrder(previous),
               redirect:
                 previous.paymentStatus === 'pending' ? rec?.url : undefined,
+              ref: previous.paymentStatus === 'pending' ? rec?.ref : undefined,
             }
           }
           check(openStore(d.settings), 'closedStore')
@@ -429,13 +460,7 @@ export default async function handler(req, res) {
             phoneOk(o.phone) &&
             emailOk(o.email) &&
             (!o.delivery || (o.city && o.street && o.house)) &&
-            ((o.payment === 'grow' &&
-              growReady() &&
-              q.total > 0 &&
-              /^05\d{8}$/.test(
-                o.phone.replace(/[- ]/g, '').replace(/^\+972/, '0'),
-              ) &&
-              o.name.trim().split(/\s+/).length >= 2) ||
+            ((o.payment === 'paypal' && paypalReady() && q.total > 0) ||
               (d.demo && o.payment === 'later') ||
               ((d.demo || d.settings.cash) &&
                 o.payment === (o.delivery ? 'courier' : 'pickup'))),
@@ -448,19 +473,19 @@ export default async function handler(req, res) {
         if (q.code) d.promos.find((p) => p.code === q.code).used++
         o.requestKey = requestKey
         o.termsRevision = d.settings.revision
-        if (o.payment === 'grow') o.paymentStatus = 'pending'
+        if (o.payment === 'paypal') o.paymentStatus = 'pending'
         d.orders.push(o)
         notify('received', o.id)
-        return { ...publicOrder(o), startPayment: o.payment === 'grow' }
+        return { ...publicOrder(o), startPayment: o.payment === 'paypal' }
       }
       auth(admin)
       if (a === 'admin')
         return {
           connections: manage
             ? {
-                grow: growReady(),
+                paypal: paypalReady(),
                 aviv: avivReady(),
-                sandbox: process.env.GROW_MODE === 'sandbox',
+                sandbox: process.env.PAYPAL_MODE === 'sandbox',
               }
             : null,
           products: inventory ? d.products : [],
@@ -487,7 +512,7 @@ export default async function handler(req, res) {
         check(o && Number.isInteger(v.status) && v.status >= 0 && v.status <= 6)
         if (o.status !== v.status) {
           check(o.status !== 6)
-          if (o.payment === 'grow') {
+          if (o.payment === 'paypal') {
             check(o.paymentStatus === 'paid' || v.status === 6, 'pending')
             check(v.status !== 6 || o.paymentStatus !== 'paid', 'refundFirst')
           }
@@ -708,7 +733,7 @@ export default async function handler(req, res) {
             })
           }
         })
-        throw Error('growError')
+        throw Error('paymentError')
       }
       await run((d) => {
         const o = d.orders.find((x) => x.id === order.id)
@@ -721,7 +746,11 @@ export default async function handler(req, res) {
         )
         d.payments.push(payment)
       })
-      return res.json({ id: order.id, redirect: payment.url })
+      return res.json({
+        id: order.id,
+        redirect: payment.url,
+        ref: payment.ref,
+      })
     }
     // startPayment is false only for a newly stored order that needs no online payment.
     if (a === 'order' && result.startPayment === false)
@@ -743,7 +772,7 @@ export default async function handler(req, res) {
       'duplicateBarcode',
       'closedStore',
       'termsError',
-      'growError',
+      'paymentError',
       'pending',
       'refundFirst',
       'setupRequired',

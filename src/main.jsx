@@ -130,7 +130,7 @@ function App() {
     try {
       await fn()
     } catch (e) {
-      if (e.message === 'growError') sessionStorage.removeItem('checkoutKey')
+      if (e.message === 'paymentError') sessionStorage.removeItem('checkoutKey')
       let k = dict[e.message] ? e.message : 'retry'
       toast(k)
       err(k)
@@ -161,7 +161,7 @@ function App() {
       async function returned() {
         try {
           const r = await call('paymentState', { ref })
-          order(r)
+          order({ ...r, ref })
           open('paymentState')
           if (r.paymentStatus === 'paid') {
             update({})
@@ -1051,6 +1051,12 @@ function App() {
                   total: remote.total,
                 })
                 if (o.redirect) {
+                  // The Android app opens other sites only from a direct tap.
+                  if (/; wv\)/.test(navigator.userAgent)) {
+                    order({ ...o, paymentStatus: 'pending' })
+                    open('paymentState')
+                    return
+                  }
                   location.assign(o.redirect)
                   return
                 }
@@ -1111,7 +1117,7 @@ function App() {
                       {t(delivery ? 'courier' : 'collect')}
                     </option>
                   )}
-                  {db.online && <option value="grow">{t('grow')}</option>}
+                  {db.online && <option value="paypal">{t('paypal')}</option>}
                   {demo && <option value="later">{t('later')}</option>}
                 </select>
               </label>
@@ -1155,9 +1161,37 @@ function App() {
             <h3>#{receipt.id}</h3>
             <p>{t(receipt.paymentStatus)}</p>
             {receipt.paymentStatus === 'pending' && (
-              <button className="primary" onClick={() => location.reload()}>
-                {t('status')}
-              </button>
+              <div style={{ display: 'grid', gap: 12, marginTop: 16 }}>
+                {receipt.redirect && (
+                  <a
+                    className="primary wide"
+                    style={{ textAlign: 'center' }}
+                    href={receipt.redirect}
+                  >
+                    {t('paypal')}
+                  </a>
+                )}
+                <button
+                  className={receipt.redirect ? 'wide' : 'primary wide'}
+                  disabled={busy}
+                  onClick={() =>
+                    task(async () => {
+                      const r = await call('paymentState', {
+                        ref: receipt.ref,
+                      })
+                      order({ ...receipt, ...r })
+                      if (r.paymentStatus === 'paid') {
+                        update({})
+                        coupon('')
+                        sessionStorage.removeItem('checkoutKey')
+                        history.replaceState({}, '', '/')
+                      }
+                    })
+                  }
+                >
+                  {t('checkPayment')}
+                </button>
+              </div>
             )}
           </>
         )

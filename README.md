@@ -9,7 +9,7 @@
 | אפליקציית Android ללקוחות | [android](android/) |
 | אפליקציית Android לצוות | [android-admin](android-admin/) |
 | API ומסד נתונים | [api](api/) ו־[db.js](db.js) |
-| מתאמי אביב ו־Grow | [integrations](integrations/) |
+| מתאמי אביב ו־PayPal | [integrations](integrations/) |
 
 ## הפעלה מקומית
 

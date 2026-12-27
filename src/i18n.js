@@ -58,13 +58,15 @@ opening|אנחנו מכינים את החנות להזמנות אונליין|We
 terms|תקנון ותנאי רכישה|Purchase terms|شروط الشراء|Условия покупки
 agree|קראתי ואישרתי את תנאי הרכישה|I accept the purchase terms|أوافق على شروط الشراء|Принимаю условия покупки
 termsError|יש לקרוא ולאשר את תנאי הרכישה העדכניים|Review and accept the latest terms|وافق على الشروط الحالية|Примите актуальные условия
-grow|תשלום מאובטח עם Grow|Secure payment with Grow|دفع آمن مع Grow|Оплата через Grow
-growError|פתיחת התשלום נכשלה. בדקו את סטטוס ההזמנה לפני ניסיון נוסף.|Payment setup failed. Check order before retrying.|تعذر فتح الدفع. تحقق من الطلب.|Ошибка оплаты. Проверьте заказ.
+paypal|תשלום מאובטח עם PayPal|Secure payment with PayPal|دفع آمن مع PayPal|Оплата через PayPal
+checkPayment|שילמתי, בדיקת התשלום|I paid, check payment|دفعت، تحقق من الدفع|Я оплатил, проверить
+refunded|התשלום הוחזר|Payment refunded|تم رد المبلغ|Оплата возвращена
+paymentError|פתיחת התשלום נכשלה. בדקו את סטטוס ההזמנה לפני ניסיון נוסף.|Payment setup failed. Check order before retrying.|تعذر فتح الدفع. تحقق من الطلب.|Ошибка оплаты. Проверьте заказ.
 pending|ממתין לאישור תשלום|Awaiting payment confirmation|بانتظار تأكيد الدفع|Ожидает оплаты
 paid|התשלום אושר|Payment verified|تم تأكيد الدفع|Оплата подтверждена
 failed|התשלום נכשל|Payment failed|فشل الدفع|Ошибка оплаты
 manualReview|נדרשת בדיקת תשלום ידנית|Payment review required|راجع الدفع يدويًا|Проверьте оплату
-refundFirst|התשלום כבר התקבל. יש לטפל בזיכוי מול Grow.|Payment captured. Handle refund via Grow.|يجب الاسترداد عبر Grow.|Возврат через Grow
+refundFirst|התשלום כבר התקבל. בצעו החזר מלא ב־PayPal ואז בטלו שוב.|Payment received. Refund it in full in PayPal, then cancel again.|تم استلام الدفع. أعد المبلغ كاملاً في PayPal ثم ألغ الطلب.|Оплата получена. Верните её полностью в PayPal и отмените снова.
 accepting|פתיחת החנות להזמנות|Accept orders|استقبال الطلبات|Принимать заказы
 cash|תשלום לשליח או באיסוף|Payment on delivery or pickup|الدفع عند التوصيل أو الاستلام|Оплата при вручении
 setupRequired|לפתיחה נדרשים טלפון, כתובת, תקנון, אמצעי תשלום ומוצר פעיל במלאי.|Add phone, address, terms, payment method and an active stocked product.|أضف الهاتف والعنوان والشروط والدفع ومنتجًا متوفرًا.|Укажите телефон, адрес, условия, оплату и товар в наличии.

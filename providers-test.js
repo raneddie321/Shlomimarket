@@ -2,30 +2,23 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 if (process.env.MARKET_SPACE !== 'staging') throw Error('Use staging only')
 process.env.SITE_URL = 'https://example.invalid'
-process.env.GROW_MODE = 'sandbox'
+process.env.PAYPAL_MODE = 'sandbox'
 process.env.AVIV_INVENTORY_URL = 'https://example.invalid/{branch}'
 process.env.AVIV_MAP_JSON = '{"name":"name","price":"price"}'
 for (let k of [
-  'GROW_USER_ID',
-  'GROW_PAGE_CODE',
+  'PAYPAL_CLIENT_ID',
+  'PAYPAL_CLIENT_SECRET',
   'AVIV_AUTH_VALUE',
   'AVIV_BRANCH_ID',
 ])
   process.env[k] = randomUUID()
+const { fakePaypal } = await import('./testing/fake-paypal.js')
 const { default: handler } = await import('./api/shop.js')
-const { default: callback } = await import('./api/grow.js')
+const { default: callback } = await import('./api/paypal.js')
 const original = global.fetch
 let quantity = 9
-const barcode = randomUUID(),
-  tx = {
-    processId: String(Date.now()),
-    processToken: randomUUID(),
-    transactionToken: randomUUID(),
-    transactionId: String(Date.now()),
-    sum: '15.50',
-    statusCode: '2',
-  }
-let acks = 0
+const barcode = randomUUID()
+const paypal = fakePaypal()
 global.fetch = async (url, opts) => {
   if (String(url).startsWith('https://example.invalid/'))
     return Response.json({
@@ -33,32 +26,8 @@ global.fetch = async (url, opts) => {
         { name: 'QA fixture', price: 15.5, available: quantity, barcode },
       ],
     })
-  if (String(url).startsWith('https://sandbox.meshulam.co.il/')) {
-    const action = String(url).split('/').pop()
-    if (action === 'createPaymentProcess') {
-      assert.equal(opts.body.get('sum'), tx.sum)
-      return Response.json({
-        status: 1,
-        data: {
-          processId: tx.processId,
-          processToken: tx.processToken,
-          url: 'https://sandbox.meshulam.co.il/far',
-        },
-      })
-    }
-    if (action === 'getPaymentProcessInfo')
-      return Response.json({
-        status: 1,
-        data: {
-          processId: tx.processId,
-          processToken: tx.processToken,
-          transactions: [tx],
-        },
-      })
-    assert.equal(action, 'approveTransaction')
-    acks++
-    return Response.json({ status: 1 })
-  }
+  if (new URL(url).hostname === 'api-m.sandbox.paypal.com')
+    return paypal.fetch(url, opts)
   return original(url, opts)
 }
 let cookie = ''
@@ -126,46 +95,50 @@ const order = await request('order', {
   email: 'test@example.invalid',
   delivery: false,
   total: 15.5,
-  payment: 'grow',
+  payment: 'paypal',
   agreed: 'on',
   revision: catalog.settings.revision,
 })
-assert(order.redirect && !order.processToken)
+assert(new URL(order.redirect).hostname.endsWith('paypal.com'))
 assert.equal((await request('syncPreview')).blocked, 1)
 assert.equal(
   (await request('admin')).orders.find((o) => o.id === order.id).paymentStatus,
   'pending',
 )
-for (const multipart of [true, false]) {
-  let form = multipart ? new FormData() : new URLSearchParams()
-  for (let [k, v] of Object.entries(tx)) form.set('data[' + k + ']', v)
-  const r = new Response(form)
-  const payload = Buffer.from(await r.arrayBuffer())
-  const req = {
-    headers: { 'content-type': r.headers.get('content-type') },
-    method: 'POST',
-    body: multipart ? undefined : form.toString(),
-    async *[Symbol.asyncIterator]() {
-      yield payload
-    },
-  }
+const [payment] = paypal.orders.values()
+assert.equal(payment.purchase_units[0].amount.value, '15.50')
+assert.equal(
+  (await request('paymentState', { ref: order.ref })).paymentStatus,
+  'pending',
+)
+payment.status = 'APPROVED'
+for (const id of [payment.id, payment.id, 'UNKNOWN']) {
   let status
-  await callback(req, {
+  const res = {
     setHeader() {},
-    status(k) {
-      status = k
-      return this
-    },
+    status: (n) => ((status = n), res),
     json() {},
     end() {},
-  })
+  }
+  await callback({ method: 'POST', body: { resource: { id } } }, res)
   assert.equal(status, 200)
 }
-assert.equal(acks, 1)
+assert.equal(paypal.captures, 1)
+assert.equal(
+  (await request('paymentState', { ref: order.ref })).paymentStatus,
+  'paid',
+)
 assert.equal(
   (await request('admin')).orders.find((o) => o.id === order.id).paymentStatus,
   'paid',
 )
+await request('status', { id: order.id, status: 6 }, null, 400)
+payment.purchase_units[0].payments.captures[0].status = 'REFUNDED'
+await request('status', { id: order.id, status: 6 })
+assert.equal(
+  (await request('admin')).orders.find((o) => o.id === order.id).status,
+  6,
+)
 console.log(
-  'Staging passed: Aviv draft, conflict, stock, open reservation, Grow redirect, two callback encodings, one payment',
+  'Staging passed: Aviv draft, conflict, stock, open reservation, PayPal redirect, one capture, refund before cancellation',
 )

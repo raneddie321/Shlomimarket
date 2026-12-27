@@ -292,11 +292,11 @@ export function Connections({ db, task, load, t, l, toast, busy }) {
       </section>
       <section>
         <h3>
-          <ShieldCheck /> Grow
+          <ShieldCheck /> PayPal
         </h3>
         <span className="pill">
           {t(
-            db.connections.grow
+            db.connections.paypal
               ? db.connections.sandbox
                 ? 'sample'
                 : 'configured'

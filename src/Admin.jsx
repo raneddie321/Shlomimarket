@@ -159,7 +159,7 @@ export default function Admin({
         : Object.keys(sections)
   const current = orders.filter(
       (o) =>
-        o.status !== 6 && (o.payment !== 'grow' || o.paymentStatus === 'paid'),
+        o.status !== 6 && (o.payment !== 'paypal' || o.paymentStatus === 'paid'),
     ),
     sales = sum(current, (o) => o.total),
     low = products.filter((p) => p.stock <= 5),
@@ -470,7 +470,7 @@ export default function Admin({
               ],
               ['storeInfo', settings.phone && settings.address, 'settings'],
               ['terms', settings.terms?.trim(), 'settings'],
-              ['payment', settings.cash || db.connections.grow, 'settings'],
+              ['payment', settings.cash || db.connections.paypal, 'settings'],
               ['accepting', settings.accepting, 'settings'],
             ].map(([label, ok, to]) => (
               <button key={label} onClick={() => change(to)}>

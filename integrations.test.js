@@ -1,12 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fetchInventory, planInventory } from './integrations/aviv.js'
-import {
-  growReady,
-  verifyPayment,
-  receivePayment,
-  createPayment,
-} from './integrations/grow.js'
 const env = {
   AVIV_INVENTORY_URL: 'https://example.invalid/{branch}/inventory',
   AVIV_BRANCH_ID: 'Q',
@@ -50,78 +44,6 @@ test('inventory rejects empty, malformed or entirely ambiguous data', async () =
   ]) {
     await assert.rejects(fetchRows(rows), /avivError/)
   }
-})
-const tx = {
-  transactionId: '3',
-  transactionToken: 'fixture',
-  processId: '44',
-  processToken: 'mock',
-  sum: '42.50',
-  statusCode: '2',
-}
-const db = {
-  payments: [{ id: '44', order: 1, secret: 'mock' }],
-  orders: [{ id: 1, payment: 'grow', total: 42.5, status: 0 }],
-  notifications: [],
-}
-let count = 0
-async function send(method, args) {
-  if (method === 'approveTransaction') {
-    assert.equal(args.processToken, tx.processToken)
-    count++
-    return
-  }
-  assert.equal(method, 'getPaymentProcessInfo')
-  return { processId: '44', processToken: 'mock', transactions: [tx] }
-}
-test('Grow unavailable without credentials, prevents sandbox in store', () => {
-  assert.equal(growReady({}), false)
-  assert.equal(
-    growReady({
-      GROW_MODE: 'sandbox',
-      MARKET_SPACE: 'store',
-      GROW_USER_ID: 'test',
-      GROW_PAGE_CODE: 'test',
-      SITE_URL: 'https://example.invalid',
-    }),
-    false,
-  )
-})
-test('hosted payment redirects only to provider', async () => {
-  process.env.SITE_URL = 'https://example.invalid'
-  const order = { id: 1, total: 42.5, phone: '0000000000' }
-  await assert.rejects(
-    createPayment(order, async () => ({
-      ...tx,
-      url: 'https://example.invalid',
-    })),
-    /growError/,
-  )
-  const record = await createPayment(order, async (m, b) => {
-    assert.equal(b.sum, '42.50')
-    assert.equal(b.notifyUrl, 'https://example.invalid/api/grow')
-    return { ...tx, url: 'https://sandbox.meshulam.co.il/far' }
-  })
-  assert.equal(record.id, '44')
-})
-test('reject forged amount, status and transaction token', async () => {
-  for (let change of [
-    { transactionToken: 'bad' },
-    { sum: 43 },
-    { statusCode: '1' },
-    { processToken: 'bad' },
-  ])
-    await assert.rejects(
-      verifyPayment(db.payments[0], db.orders[0], { ...tx, ...change }, send),
-      /denied/,
-    )
-})
-test('duplicate callback has one payment and acknowledgment', async () => {
-  await receivePayment(tx, send, (f) => f(db))
-  await receivePayment(tx, send, (f) => f(db))
-  assert.equal(db.notifications.length, 1)
-  assert.equal(count, 1)
-  assert.equal(db.orders[0].paymentStatus, 'paid')
 })
 test('Aviv initial import plan does not duplicate existing barcodes or accept missing prices', async () => {
   const f = await fetchInventory(

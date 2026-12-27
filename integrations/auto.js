@@ -1,9 +1,10 @@
 import { randomInt, randomBytes } from 'node:crypto'
 import { avivReady, fetchInventory, planInventory } from './aviv.js'
 import { fillImages } from './images.js'
-import { pushStaff, paidMessage } from './push.js'
+import { pushStaff } from './push.js'
+import { onPaid } from './paid.js'
 import { reportSales } from './sales.js'
-import { growReady, reconcilePayments } from './grow.js'
+import { paypalReady, reconcilePayments } from './paypal.js'
 import { run, opsGet, opsPut, lease } from '../db.js'
 export const defaults = { auto: false, publish: true, images: true, cat: 0 }
 export const interval = 10 * 60000
@@ -116,10 +117,8 @@ export async function tick() {
       console.error(name, e.code || e.name)
     }
   }
-  if (growReady())
-    await attempt('payments', () =>
-      reconcilePayments(undefined, undefined, (o) => pushStaff(paidMessage(o))),
-    )
+  if (paypalReady())
+    await attempt('payments', () => reconcilePayments({ onPaid }))
   await attempt('sales', () => reportSales())
   if (config.auto && avivReady()) {
     const previous = await opsGet('sync')

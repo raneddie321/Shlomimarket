@@ -7,7 +7,7 @@ export function dueSales(d, since) {
   return d.orders.flatMap((o) => {
     if (o.date < since) return []
     if (o.status === 6) return o.register === 'sale' ? [[o, 'cancel']] : []
-    return !o.register && (o.payment !== 'grow' || o.paymentStatus === 'paid')
+    return !o.register && (o.payment !== 'paypal' || o.paymentStatus === 'paid')
       ? [[o, 'sale']]
       : []
   })

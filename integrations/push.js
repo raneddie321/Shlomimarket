@@ -108,7 +108,10 @@ export const paidMessage = (o) =>
     ? orderMessage(o)
     : {
         title: 'תשלום דורש בדיקה',
-        body: 'התקבל תשלום להזמנה שבוטלה #' + o.id,
+        body:
+          (o.paymentStatus === 'held'
+            ? 'PayPal מעכבת את התשלום. היכנסו לחשבון PayPal לאישור. הזמנה #'
+            : 'התקבל תשלום להזמנה שבוטלה #') + o.id,
         tag: 'order-' + o.id,
         url: '/admin',
       }
