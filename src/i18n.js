@@ -17,6 +17,9 @@ auto_auto|עדכון מלאי, מחיר ושם מהקופה|Update stock, price 
 auto_publish|פרסום מוצרים חדשים מיד|Publish new products immediately|نشر المنتجات الجديدة فوراً|Сразу публиковать новые товары
 auto_images|השלמת תמונות חסרות לפי ברקוד|Fill missing photos by barcode|إكمال الصور الناقصة حسب الباركود|Добавлять недостающие фото по штрихкоду
 autoCat|קטגוריה למוצרים חדשים|Category for new products|قسم المنتجات الجديدة|Категория новых товаров
+skipped|דולגו (נתון לא תקין)|Skipped (invalid)|تم تخطيها (غير صالحة)|Пропущено (ошибка)
+salesReport|דיווח מכירות האתר לקופה|Web sales sent to register|إرسال مبيعات الموقع للصندوق|Передача продаж в кассу
+moreRows|הצגת עוד|Show more|عرض المزيد|Показать ещё
 autoUpdated|עודכנו|Updated|تم التحديث|Обновлено
 findImage|חיפוש תמונה לפי ברקוד|Find photo by barcode|بحث عن صورة بالباركود|Найти фото по штрихкоду
 findImages|השלמת תמונות עכשיו|Find missing photos now|إكمال الصور الآن|Найти фото сейчас

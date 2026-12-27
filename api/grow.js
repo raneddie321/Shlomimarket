@@ -1,5 +1,6 @@
 import { growReady, receivePayment } from '../integrations/grow.js'
-import { pushStaff, orderMessage } from '../integrations/push.js'
+import { pushStaff, paidMessage } from '../integrations/push.js'
+import { reportSales } from '../integrations/sales.js'
 export default async function callback(req, res) {
   res.setHeader('Cache-Control', 'no-store')
   if (req.method !== 'POST' || !growReady()) return res.status(404).end()
@@ -31,18 +32,10 @@ export default async function callback(req, res) {
       if (m) input[m[1]] = v
     }
     if (!input.processId || !input.processToken) return res.status(400).end()
-    await receivePayment(input, undefined, undefined, (o) =>
-      pushStaff(
-        o.paymentStatus === 'paid'
-          ? orderMessage(o)
-          : {
-              title: 'תשלום דורש בדיקה',
-              body: 'התקבל תשלום להזמנה שבוטלה #' + o.id,
-              tag: 'order-' + o.id,
-              url: '/admin',
-            },
-      ),
-    )
+    await receivePayment(input, undefined, undefined, async (o) => {
+      await pushStaff(paidMessage(o))
+      await reportSales().catch((e) => console.error('sales', e.name))
+    })
     return res.status(200).json({ status: 1 })
   } catch (e) {
     return res.status(e.message === 'denied' ? 403 : 503).end()

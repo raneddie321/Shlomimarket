@@ -39,10 +39,9 @@ test('inventory maps barcodes retaining leading zero, filters branches, protects
   d.products[0].stock = 3
   assert.notEqual(plan.hash, planInventory(d, feed).hash)
 })
-test('inventory rejects malformed, empty, ambiguous or fractional data', async () => {
+test('inventory rejects empty, malformed or entirely ambiguous data', async () => {
   for (const rows of [
     [],
-    [{ site: 'Q', ean: '1', available: 1.2 }],
     [{ site: 'Q', ean: '1', available: null }],
     [
       { site: 'Q', ean: '1', available: 1 },

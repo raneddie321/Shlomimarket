@@ -1,7 +1,9 @@
 import { randomInt, randomBytes } from 'node:crypto'
 import { avivReady, fetchInventory, planInventory } from './aviv.js'
 import { fillImages } from './images.js'
-import { pushStaff } from './push.js'
+import { pushStaff, paidMessage } from './push.js'
+import { reportSales } from './sales.js'
+import { growReady, reconcilePayments } from './grow.js'
 import { run, opsGet, opsPut, lease } from '../db.js'
 export const defaults = { auto: false, publish: true, images: true, cat: 0 }
 export const interval = 10 * 60000
@@ -12,7 +14,7 @@ export const getConfig = async () => ({
 })
 // Applies a full register feed. Items missing from the feed are left untouched.
 export function applyFeed(d, feed, { cat, publish, now = Date.now() }) {
-  const plan = planInventory(d, feed)
+  const plan = planInventory(d, feed, 5000)
   const change = (p, to) => {
     d.history.push({
       id: id(),
@@ -36,6 +38,10 @@ export function applyFeed(d, feed, { cat, publish, now = Date.now() }) {
     if (p.price !== row.price) {
       p.price = row.price
       if (p.sale >= p.price) p.sale = 0
+      touched.add(p.id)
+    }
+    if (!p.img && row.image) {
+      p.img = row.image
       touched.add(p.id)
     }
     // A name edited in the shop wins until the register itself changes the name.
@@ -70,7 +76,7 @@ export function applyFeed(d, feed, { cat, publish, now = Date.now() }) {
       stock: 0,
       sale: 0,
       brand: '',
-      img: '',
+      img: row.image || '',
     }
     if (row.stock) change(p, row.stock)
     byId.set(key, p)
@@ -91,12 +97,30 @@ export function applyFeed(d, feed, { cat, publish, now = Date.now() }) {
       date: now,
       ref: touched.size,
     })
-  return { created, updated: touched.size, blocked: plan.blocked }
+  return {
+    created,
+    updated: touched.size,
+    blocked: plan.blocked,
+    skipped: plan.skipped,
+  }
 }
 export async function tick() {
   if (!(await lease('tick', interval - 30000))) return null
   const config = await getConfig()
   const result = {}
+  // One failing service must not hold back the others.
+  const attempt = async (name, fn) => {
+    try {
+      result[name] = await fn()
+    } catch (e) {
+      console.error(name, e.code || e.name)
+    }
+  }
+  if (growReady())
+    await attempt('payments', () =>
+      reconcilePayments(undefined, undefined, (o) => pushStaff(paidMessage(o))),
+    )
+  await attempt('sales', () => reportSales())
   if (config.auto && avivReady()) {
     const previous = await opsGet('sync')
     try {
@@ -127,6 +151,6 @@ export async function tick() {
     }
     await opsPut('sync', result.sync)
   }
-  if (config.images) result.images = await fillImages()
+  if (config.images) await attempt('images', () => fillImages(40))
   return result
 }

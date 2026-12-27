@@ -7,7 +7,7 @@ export function AutoSync({ db, task, load, t, l, toast, busy }) {
     call('autoState').then(set, () => toast('retry'))
   }, [])
   if (!data) return null
-  const { config, sync } = data
+  const { config, sync, sales } = data
   const put = (k, v) => set({ ...data, config: { ...config, [k]: v } })
   return (
     <section>
@@ -45,10 +45,14 @@ export function AutoSync({ db, task, load, t, l, toast, busy }) {
         <p role="status">
           {new Date(sync.at).toLocaleString()} ·{' '}
           {sync.ok
-            ? `${t('new')} ${sync.created} · ${t('autoUpdated')} ${sync.updated}`
+            ? `${t('new')} ${sync.created} · ${t('autoUpdated')} ${sync.updated} · ${t('skipped')} ${sync.skipped ?? 0}`
             : t(sync.error)}
         </p>
       )}
+      <p>
+        {t('salesReport')}:{' '}
+        {t(sales ? (sales.failed ? 'retry' : 'configured') : 'notConfigured')}
+      </p>
       <div className="actions">
         <button
           className="primary"

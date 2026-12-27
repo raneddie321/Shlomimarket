@@ -39,7 +39,15 @@ export function quote(
     net = money(Math.max(0, net))
     subtotal += base
     discount += base - net
-    items.push({ id: p.id, n: p.n, qty, unit: p.unit, cat: p.cat, net })
+    items.push({
+      id: p.id,
+      barcode: p.barcode,
+      n: p.n,
+      qty,
+      unit: p.unit,
+      cat: p.cat,
+      net,
+    })
   }
   if (!matched) throw Error('badCode')
   let s = db.settings,

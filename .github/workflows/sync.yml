@@ -1,0 +1,21 @@
+name: Register sync
+on:
+  schedule:
+    - cron: '3,13,23,33,43,53 * * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: sync
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the shop to sync
+        env:
+          SECRET: ${{ secrets.CRON_SECRET }}
+        run: >
+          curl --fail --silent --show-error --max-time 280
+          --retry 2 --retry-delay 20
+          -H "Authorization: Bearer $SECRET"
+          https://shlomi-market-il.vercel.app/api/sync

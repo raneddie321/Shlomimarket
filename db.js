@@ -149,27 +149,40 @@ export async function media(id) {
     await sql.query('select data from ' + tbl('media') + ' where id=$1', [id])
   )[0]?.data
 }
+// Every catalog write goes through run(), which bumps rev. An unchanged rev means
+// this instance's copy is current, so repeated reads cost one small query.
+const tables = names.slice(0, -1)
+const recent = { history: 3000, notifications: 500 }
+let cache
+async function snapshot() {
+  const now = (
+    await sql.query('select rev from ' + tbl('settings') + ' where id=1')
+  )[0]
+  if (cache && now && String(cache.rev) === String(now.rev)) return cache
+  cache = (
+    await sql.query(
+      'select rev,data as settings,' +
+        tables
+          .map(
+            (n) =>
+              `(select coalesce(jsonb_agg(data),'[]') from ${
+                recent[n]
+                  ? `(select data from ${tbl(n)} order by (data->>'date')::bigint desc limit ${recent[n]}) latest`
+                  : tbl(n)
+              }) as ${n}`,
+          )
+          .join(',') +
+        ' from ' +
+        tbl('settings') +
+        ' where id=1',
+    )
+  )[0]
+  return cache
+}
 export async function run(fn) {
-  const tables = names.slice(0, -1)
   for (let i = 0; i < 5; i++) {
-    const db = (
-      await sql.query(
-        'select rev,data as settings,' +
-          tables
-            .map(
-              (n) =>
-                "(select coalesce(jsonb_agg(data),'[]') from " +
-                tbl(n) +
-                ') as ' +
-                n,
-            )
-            .join(',') +
-          ' from ' +
-          tbl('settings') +
-          ' where id=1',
-      )
-    )[0]
-    const old = structuredClone(db)
+    const old = await snapshot()
+    const db = structuredClone(old)
     db.media = []
     db.demo = !['store', 'staging'].includes(space)
     const result = fn(db)
@@ -212,28 +225,39 @@ export async function run(fn) {
   throw Error('retry')
 }
 
-// Keep private account data out of public catalog queries. One statement gives
-// the reader a consistent snapshot without acquiring the checkout write lock.
+// Keep private account data out of the public catalog.
 export async function storefront(sid) {
-  const result = await sql.query(
-    `with customer as (
- select u.data - 'pass' as profile from ${tbl('users')} u
- join ${tbl('sessions')} s on u.id=s.data->>'user'
- where s.id=$1 and (s.data->>'until')::bigint>$2
- )
- select data as settings,
- (select profile from customer) as "user",
- (select coalesce(jsonb_agg(data order by id::bigint),'[]') from ${tbl('products')} where data->>'active'='true') products,
- (select coalesce(jsonb_agg(data),'[]') from ${tbl('categories')}) categories,
- (select coalesce(jsonb_agg(data),'[]') from ${tbl('promos')} where data->>'active'='true' and coalesce(data->>'code','') in ('','MARKET10')) promos,
- (select coalesce(jsonb_agg(data-'internal'-'requestKey'),'[]') from ${tbl('orders')} where data->>'user'=(select profile->>'id' from customer)) orders,
- (select coalesce(jsonb_agg(pid),'[]') from (
- select (item->>'id')::bigint pid from ${tbl('orders')}, jsonb_array_elements(data->'items') item where data->>'status'<>'6'
- group by pid order by sum((item->>'qty')::int) desc,pid limit 24) ranks) popular
- from ${tbl('settings')} where id=1`,
-    [sid, Date.now()],
-  )
-  return { ...result[0], demo: !['store', 'staging'].includes(space) }
+  const db = await snapshot()
+  const session = db.sessions.find((x) => x.id === sid && x.until > Date.now())
+  const account = session && db.users.find((u) => u.id === session.user)
+  let user = null
+  if (account) {
+    const { pass, ...profile } = account
+    user = profile
+  }
+  const sold = new Map()
+  for (const o of db.orders)
+    if (o.status !== 6)
+      for (const i of o.items) sold.set(i.id, (sold.get(i.id) || 0) + i.qty)
+  return {
+    settings: db.settings,
+    user,
+    products: db.products.filter((p) => p.active).sort((a, b) => a.id - b.id),
+    categories: db.categories,
+    promos: db.promos.filter(
+      (p) => p.active && ['', 'MARKET10'].includes(p.code || ''),
+    ),
+    orders: user
+      ? db.orders
+          .filter((o) => o.user === user.id)
+          .map(({ internal, requestKey, register, ...o }) => o)
+      : [],
+    popular: [...sold]
+      .sort((a, b) => b[1] - a[1] || a[0] - b[0])
+      .slice(0, 24)
+      .map(([id]) => id),
+    demo: !['store', 'staging'].includes(space),
+  }
 }
 export async function indexes() {
   const indexes = [

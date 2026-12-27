@@ -33,13 +33,13 @@ export async function fillImages(limit = 10, request = fetch) {
   const now = Date.now()
   const rows = await missingImages(now - retryAfter, limit)
   const found = new Map()
-  await Promise.all(
-    rows.map(async ({ id, barcode }) => {
-      try {
-        found.set(id, { barcode, url: await findImage(barcode, request) })
-      } catch {}
-    }),
-  )
+  const lookup = async ({ id, barcode }) => {
+    try {
+      found.set(id, { barcode, url: await findImage(barcode, request) })
+    } catch {}
+  }
+  for (let i = 0; i < rows.length; i += 8)
+    await Promise.all(rows.slice(i, i + 8).map(lookup))
   if (!found.size) return { checked: 0, found: 0 }
   const added = await run((d) => {
     let n = 0

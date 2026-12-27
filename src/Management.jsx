@@ -190,13 +190,18 @@ export function Connections({ db, task, load, t, l, toast, busy }) {
         {plan && (
           <>
             <div className="syncSummary">
-              {['matched', 'blocked', 'unknown', 'unmatched', 'count'].map(
-                (k) => (
-                  <div key={k}>
-                    {t(k)} <b>{plan[k]}</b>
-                  </div>
-                ),
-              )}
+              {[
+                'matched',
+                'blocked',
+                'skipped',
+                'unknown',
+                'unmatched',
+                'count',
+              ].map((k) => (
+                <div key={k}>
+                  {t(k)} <b>{plan[k]}</b>
+                </div>
+              ))}
             </div>
             {!!plan.drafts.length && (
               <details>

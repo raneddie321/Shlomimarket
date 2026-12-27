@@ -105,9 +105,14 @@ export default function Admin({
           : 'dashboard',
     ),
     [row, edit] = useState(null),
-    [q, search] = useState(''),
+    [q, setQuery] = useState(''),
+    [shown, show] = useState(60),
     [status, filter] = useState(''),
     [delivery, ship] = useState('')
+  const search = (text) => {
+    setQuery(text)
+    show(60)
+  }
   const load = async () => {
     let next = await call('admin')
     set(next)
@@ -295,6 +300,12 @@ export default function Admin({
       </select>
     </label>
   )
+  const showMore = (total) =>
+    total > shown && (
+      <button className="wide" onClick={() => show(shown + 60)}>
+        {t('moreRows')} · {shown} / {total}
+      </button>
+    )
   const table = (keys, rows, render, click) => (
     <div className="scroll">
       <table>
@@ -306,7 +317,7 @@ export default function Admin({
           </tr>
         </thead>
         <tbody>
-          {rows.map((r, i) => (
+          {rows.slice(0, shown).map((r, i) => (
             <tr
               key={r.id || r.email || i}
               tabIndex={click ? 0 : undefined}
@@ -323,6 +334,7 @@ export default function Admin({
         </tbody>
       </table>
       {!rows.length && <p>{t('empty')}</p>}
+      {showMore(rows.length)}
     </div>
   )
   const orderTable = (rows) =>
@@ -1001,6 +1013,7 @@ export default function Admin({
           <div className="inventoryCards">
             {products
               .filter((p) => query(p) && (!status || p.stock <= 5))
+              .slice(0, shown)
               .map((p) => (
                 <button
                   key={p.id}
@@ -1028,6 +1041,10 @@ export default function Admin({
                   </em>
                 </button>
               ))}
+            {showMore(
+              products.filter((p) => query(p) && (!status || p.stock <= 5))
+                .length,
+            )}
             {!products.some((p) => query(p) && (!status || p.stock <= 5)) && (
               <div className="staffEmpty">
                 <Boxes />

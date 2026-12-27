@@ -103,3 +103,12 @@ export const orderMessage = (o) => ({
   tag: 'order-' + o.id,
   url: '/admin',
 })
+export const paidMessage = (o) =>
+  o.paymentStatus === 'paid'
+    ? orderMessage(o)
+    : {
+        title: 'תשלום דורש בדיקה',
+        body: 'התקבל תשלום להזמנה שבוטלה #' + o.id,
+        tag: 'order-' + o.id,
+        url: '/admin',
+      }

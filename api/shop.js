@@ -3,10 +3,12 @@ import {
   fetchInventory,
   planInventory,
 } from '../integrations/aviv.js'
-import { growReady, createPayment } from '../integrations/grow.js'
+import { growReady, createPayment, release } from '../integrations/grow.js'
 import { run, storefront, hash, token, digest, media } from '../db.js'
 import { quote } from '../pricing.js'
 import { randomInt } from 'node:crypto'
+import { gzipSync } from 'node:zlib'
+import { reportSales, salesReady } from '../integrations/sales.js'
 import { waitUntil } from '@vercel/functions'
 import { opsGet, opsPut } from '../db.js'
 import { tick, getConfig } from '../integrations/auto.js'
@@ -25,6 +27,19 @@ function background() {
   nextTick = Date.now() + 60000
   waitUntil(tick().catch((e) => console.error('sync', e.code || e.name)))
 }
+// Sent compressed: a full catalog would otherwise exceed the response size limit.
+function reply(req, res, data) {
+  const text = JSON.stringify(data)
+  if (
+    text.length < 50000 ||
+    !/\bgzip\b/.test(req.headers['accept-encoding'] || '')
+  )
+    return res.json(data)
+  res.setHeader('Content-Type', 'application/json; charset=utf-8')
+  res.setHeader('Content-Encoding', 'gzip')
+  res.setHeader('Vary', 'Accept-Encoding')
+  res.end(gzipSync(text))
+}
 const staffActions = ['pushKey', 'subscribe', 'unsubscribe', 'pushTest']
 const managerActions = ['autoState', 'autoConfig', 'findImage', 'findImages']
 async function operations(a, v, user) {
@@ -42,7 +57,11 @@ async function operations(a, v, user) {
       { roles: allowed, user: user.id },
     )
   if (a === 'autoState')
-    return { config: await getConfig(), sync: await opsGet('sync') }
+    return {
+      config: await getConfig(),
+      sync: await opsGet('sync'),
+      sales: salesReady() ? (await opsGet('sales')) || {} : null,
+    }
   if (a === 'autoConfig') {
     check(
       ['auto', 'publish', 'images'].every((k) => typeof v[k] === 'boolean') &&
@@ -94,7 +113,7 @@ function sessionUser(d, id) {
   return session && d.users.find((x) => x.id === session.user)
 }
 function publicOrder(o) {
-  const { internal, requestKey, ...safe } = o
+  const { internal, requestKey, register, ...safe } = o
   return safe
 }
 function openStore(s) {
@@ -106,27 +125,6 @@ function openStore(s) {
     (s.cash || growReady())
   )
 }
-function release(d, o) {
-  for (const row of o.items) {
-    const p = d.products.find((x) => x.id === row.id)
-    if (p) {
-      const from = p.stock
-      p.stock += row.qty
-      d.history.push({
-        id: token(),
-        product: p.id,
-        from,
-        to: p.stock,
-        by: 0,
-        date: Date.now(),
-      })
-    }
-  }
-  const promo = o.code && d.promos.find((p) => p.code === o.code)
-  if (promo?.used) promo.used--
-  o.status = 6
-}
-
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'private,no-store')
   try {
@@ -159,7 +157,7 @@ export default async function handler(req, res) {
     if (a === 'init') {
       const data = await storefront(sid)
       background()
-      return res.json({
+      return reply(req, res, {
         ...data,
         online: growReady(),
         accepting: data.demo || Boolean(openStore(data.settings)),
@@ -728,8 +726,14 @@ export default async function handler(req, res) {
     // startPayment is false only for a newly stored order that needs no online payment.
     if (a === 'order' && result.startPayment === false)
       await pushStaff(orderMessage(result))
+    if (
+      salesReady() &&
+      ((a === 'order' && result.startPayment === false) ||
+        (a === 'status' && v.status === 6))
+    )
+      await reportSales().catch((e) => console.error('sales', e.name))
     if (a === 'admin') background()
-    res.json(result)
+    reply(req, res, result)
   } catch (e) {
     let error = [
       'stockError',

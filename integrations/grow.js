@@ -182,3 +182,91 @@ export async function receivePayment(
     })
   }
 }
+
+// Returns an unpaid order's items and coupon, and cancels it.
+export function release(d, o) {
+  for (const row of o.items) {
+    const p = d.products.find((x) => x.id === row.id)
+    if (p) {
+      const from = p.stock
+      p.stock += row.qty
+      d.history.push({
+        id: token(),
+        product: p.id,
+        from,
+        to: p.stock,
+        by: 0,
+        date: Date.now(),
+      })
+    }
+  }
+  const promo = o.code && d.promos.find((p) => p.code === o.code)
+  if (promo?.used) promo.used--
+  o.status = 6
+}
+// Recovers payments whose callback was lost, and frees stock held by checkouts
+// that Grow confirms were never paid.
+export async function reconcilePayments(
+  send = grow,
+  transaction = run,
+  onPaid,
+  now = Date.now(),
+) {
+  const pending = await transaction((d) =>
+    d.orders
+      .filter(
+        (o) =>
+          o.payment === 'grow' &&
+          o.paymentStatus === 'pending' &&
+          o.status !== 6 &&
+          o.date < now - 10 * 60000,
+      )
+      .sort((a, b) => a.date - b.date)
+      .slice(0, 20)
+      .map((o) => ({
+        id: o.id,
+        date: o.date,
+        rec: d.payments.find((p) => p.order === o.id),
+      })),
+  )
+  const result = { paid: 0, expired: 0 }
+  for (const { id, date, rec } of pending) {
+    try {
+      if (rec) {
+        const info = await send('getPaymentProcessInfo', {
+          processId: rec.id,
+          processToken: rec.secret,
+        })
+        if (String(info?.processId) !== rec.id) continue
+        const tx = info.transactions?.find((x) => String(x.statusCode) === '2')
+        if (tx) {
+          await receivePayment(
+            { ...tx, processId: rec.id, processToken: rec.secret },
+            send,
+            transaction,
+            onPaid,
+          )
+          result.paid++
+          continue
+        }
+      }
+      if (date > now - 2 * 3600000) continue
+      result.expired += await transaction((d) => {
+        const o = d.orders.find((x) => x.id === id)
+        if (o?.paymentStatus !== 'pending' || o.status === 6) return 0
+        release(d, o)
+        o.paymentStatus = 'failed'
+        d.notifications.push({
+          id: token(),
+          kind: 'failed',
+          date: now,
+          ref: o.id,
+        })
+        return 1
+      })
+    } catch {
+      // Without a clear answer from Grow the order stays pending.
+    }
+  }
+  return result
+}
