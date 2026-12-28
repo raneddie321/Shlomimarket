@@ -95,6 +95,8 @@ export async function createPayment(order, send = paypal) {
             brand_name: 'Shlomi Market',
             locale: 'he-IL',
             shipping_preference: 'NO_SHIPPING',
+            // Both choices are paid at PayPal; this only picks the page it opens on.
+            landing_page: order.method === 'card' ? 'GUEST_CHECKOUT' : 'LOGIN',
             user_action: 'PAY_NOW',
             payment_method_preference: 'IMMEDIATE_PAYMENT_REQUIRED',
             return_url: site + '/?returnPayment=' + ref,
@@ -219,6 +221,31 @@ export async function settlePayment(
   if (paid) await onPaid(paid)
   return 'paid'
 }
+// A rehearsal of checkout for the shop's managers, before PayPal is connected.
+// No money moves, and the order is marked as a test everywhere.
+export const testPayment = (order) => ({
+  id: 'TEST-' + token().slice(0, 24),
+  order: order.id,
+  ref: token(),
+  test: true,
+  created: Date.now(),
+})
+export function payTest(d, ref) {
+  const rec = d.payments.find((p) => p.test && p.ref === ref)
+  const o = rec && d.orders.find((x) => x.id === rec.order)
+  if (!o?.test || o.status === 6) throw Error('notFound')
+  if (rec.transactionId) return null
+  rec.transactionId = rec.id
+  rec.paidAt = Date.now()
+  o.paymentStatus = 'paid'
+  d.notifications.push({
+    id: token(),
+    kind: 'paid',
+    ref: o.id,
+    date: Date.now(),
+  })
+  return o
+}
 // True once PayPal confirms a full refund, so the paid order may be cancelled.
 export async function confirmRefund(orderId, send = paypal, transaction = run) {
   const rec = await transaction((d) =>
@@ -277,7 +304,7 @@ export async function reconcilePayments(
       .map((o) => ({
         id: o.id,
         date: o.date,
-        payment: d.payments.find((p) => p.order === o.id)?.id,
+        payment: !o.test && d.payments.find((p) => p.order === o.id)?.id,
       })),
   )
   const result = { paid: 0, expired: 0 }

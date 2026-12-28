@@ -159,14 +159,16 @@ export default function Admin({
         : Object.keys(sections)
   const current = orders.filter(
       (o) =>
-        o.status !== 6 && (o.payment !== 'paypal' || o.paymentStatus === 'paid'),
+        !o.test &&
+        o.status !== 6 &&
+        (o.payment !== 'paypal' || o.paymentStatus === 'paid'),
     ),
     sales = sum(current, (o) => o.total),
     low = products.filter((p) => p.stock <= 5),
     customers = new Map(
       users.map((u) => [u.email, { ...u, orders: 0, total: 0 }]),
     )
-  for (const o of sort(orders)) {
+  for (const o of sort(orders).filter((x) => !x.test)) {
     let u = customers.get(o.email) || {
       email: o.email,
       name: o.name,
@@ -342,7 +344,7 @@ export default function Admin({
       'id name phone date total delivery status',
       rows,
       (o) => [
-        '#' + o.id,
+        '#' + o.id + (o.test ? ' · ' + t('testShort') : ''),
         o.name,
         o.phone,
         date(o.date),

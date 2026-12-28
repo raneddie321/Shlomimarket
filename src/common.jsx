@@ -45,8 +45,9 @@ export function Receipt({ o, t, l }) {
       </h3>
       <p>
         {date(o.date)} · {t(o.delivery ? 'delivery' : 'pickup')} ·{' '}
-        {t(o.payment === 'pickup' ? 'collect' : o.payment)}
+        {t(o.payment === 'pickup' ? 'collect' : o.method || o.payment)}
       </p>
+      {o.test && <div className="noticeBox">{t('testOrder')}</div>}
       {o.paymentStatus && <b>{t(o.paymentStatus)}</b>}
       <p>
         {o.name} · {o.phone} · {o.email}

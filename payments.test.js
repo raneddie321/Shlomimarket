@@ -172,3 +172,37 @@ test('only a full refund confirmed by PayPal releases a paid order', async () =>
   assert.equal(await pay.confirmRefund(id, send), true)
   assert.equal((await order(id)).paymentStatus, 'refunded')
 })
+test('card and PayPal choices open the matching PayPal page', async () => {
+  for (const [method, page] of [
+    ['card', 'GUEST_CHECKOUT'],
+    ['paypal', 'LOGIN'],
+  ]) {
+    const rec = await pay.createPayment({ id: 5, total: 9.9, method }, send)
+    assert.equal(
+      fake.orders.get(rec.id).payment_source.paypal.experience_context
+        .landing_page,
+      page,
+    )
+  }
+})
+test('a test payment is recorded once, never reaches PayPal or the register', async () => {
+  const { dueSales } = await import('./integrations/sales.js')
+  const o = { id: 9, date: Date.now(), status: 0, total: 5, payment: 'paypal' }
+  await db.run((d) => {
+    d.orders.push({ ...o, test: true, paymentStatus: 'pending', items: [] })
+    d.payments.push(pay.testPayment(o))
+  })
+  const rec = await db.run((d) => d.payments[0])
+  assert.equal(
+    (await db.run((d) => pay.payTest(d, rec.ref))).paymentStatus,
+    'paid',
+  )
+  assert.equal(await db.run((d) => pay.payTest(d, rec.ref)), null)
+  assert.deepEqual(await db.run((d) => dueSales(d, 0)), [])
+  assert.equal(fake.tokens + fake.orders.size, 0)
+  const real = await checkout()
+  await assert.rejects(
+    db.run((d) => pay.payTest(d, real.rec.ref)),
+    /notFound/,
+  )
+})

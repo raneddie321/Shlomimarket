@@ -8,6 +8,8 @@ import {
   createPayment,
   settlePayment,
   confirmRefund,
+  testPayment,
+  payTest,
   release,
 } from '../integrations/paypal.js'
 import { onPaid } from '../integrations/paid.js'
@@ -181,9 +183,23 @@ export default async function handler(req, res) {
       return res.json(await operations(a, v, user))
     }
     // The buyer is back from PayPal, or staff refunded there: ask PayPal first.
+    if (a === 'testPay') {
+      const paid = await run((d) => {
+        check(
+          ['owner', 'manager'].includes(sessionUser(d, sid)?.role),
+          'denied',
+        )
+        check(!paypalReady() && typeof v.ref === 'string')
+        return payTest(d, v.ref)
+      })
+      if (paid) await onPaid(paid)
+      return res.json({ paymentStatus: 'paid' })
+    }
     if (a === 'paymentState' && paypalReady() && typeof v.ref === 'string') {
       const id = await run(
-        (d) => d.payments.find((x) => x.ref === v.ref && !x.transactionId)?.id,
+        (d) =>
+          d.payments.find((x) => x.ref === v.ref && !x.transactionId && !x.test)
+            ?.id,
       )
       if (id)
         await settlePayment(id, { onPaid }).catch((e) =>
@@ -197,6 +213,7 @@ export default async function handler(req, res) {
           d.orders.some(
             (o) =>
               o.id === v.id &&
+              !o.test &&
               o.payment === 'paypal' &&
               o.paymentStatus === 'paid',
           ),
@@ -392,6 +409,11 @@ export default async function handler(req, res) {
             Object.keys(v.cart).every((id) => /^[1-9][0-9]*$/.test(id)) &&
             typeof v.delivery === 'boolean',
         )
+        // Managers may rehearse a paid order until PayPal is connected.
+        const test =
+          v.test === true &&
+          !paypalReady() &&
+          ['owner', 'manager'].includes(u?.role)
         let requestKey
         if (a === 'order' && !d.demo) {
           check(
@@ -419,7 +441,7 @@ export default async function handler(req, res) {
               ref: previous.paymentStatus === 'pending' ? rec?.ref : undefined,
             }
           }
-          check(openStore(d.settings), 'closedStore')
+          check(test || openStore(d.settings), 'closedStore')
           check(
             v.agreed === 'on' && v.revision === d.settings.revision,
             'termsError',
@@ -455,12 +477,19 @@ export default async function handler(req, res) {
           'payment',
         ])
           o[k] = text(v[k], 500)
+        if (['card', 'paypal'].includes(o.payment)) {
+          o.method = o.payment
+          o.payment = 'paypal'
+          if (test) o.test = true
+        }
         check(
           o.name &&
             phoneOk(o.phone) &&
             emailOk(o.email) &&
             (!o.delivery || (o.city && o.street && o.house)) &&
-            ((o.payment === 'paypal' && paypalReady() && q.total > 0) ||
+            ((o.payment === 'paypal' &&
+              (test || paypalReady()) &&
+              q.total > 0) ||
               (d.demo && o.payment === 'later') ||
               ((d.demo || d.settings.cash) &&
                 o.payment === (o.delivery ? 'courier' : 'pickup'))),
@@ -514,7 +543,10 @@ export default async function handler(req, res) {
           check(o.status !== 6)
           if (o.payment === 'paypal') {
             check(o.paymentStatus === 'paid' || v.status === 6, 'pending')
-            check(v.status !== 6 || o.paymentStatus !== 'paid', 'refundFirst')
+            check(
+              v.status !== 6 || o.test || o.paymentStatus !== 'paid',
+              'refundFirst',
+            )
           }
           if (v.status === 6) {
             for (let item of o.items) {
@@ -718,7 +750,7 @@ export default async function handler(req, res) {
       const order = result
       let payment
       try {
-        payment = await createPayment(order)
+        payment = order.test ? testPayment(order) : await createPayment(order)
       } catch {
         await run((d) => {
           const o = d.orders.find((x) => x.id === order.id)
@@ -750,6 +782,7 @@ export default async function handler(req, res) {
         id: order.id,
         redirect: payment.url,
         ref: payment.ref,
+        test: order.test,
       })
     }
     // startPayment is false only for a newly stored order that needs no online payment.

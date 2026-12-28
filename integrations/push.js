@@ -91,7 +91,7 @@ export async function pushStaff(
   }
 }
 export const orderMessage = (o) => ({
-  title: 'הזמנה חדשה #' + o.id,
+  title: (o.test ? 'הזמנת בדיקה #' : 'הזמנה חדשה #') + o.id,
   body:
     '₪' +
     o.total.toFixed(2) +

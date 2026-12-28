@@ -5,7 +5,7 @@ export const salesReady = (env = process.env) =>
   !!(env.AVIV_SALES_URL && env.AVIV_AUTH_VALUE && env.AVIV_BRANCH_ID)
 export function dueSales(d, since) {
   return d.orders.flatMap((o) => {
-    if (o.date < since) return []
+    if (o.test || o.date < since) return []
     if (o.status === 6) return o.register === 'sale' ? [[o, 'cancel']] : []
     return !o.register && (o.payment !== 'paypal' || o.paymentStatus === 'paid')
       ? [[o, 'sale']]

@@ -58,7 +58,13 @@ opening|אנחנו מכינים את החנות להזמנות אונליין|We
 terms|תקנון ותנאי רכישה|Purchase terms|شروط الشراء|Условия покупки
 agree|קראתי ואישרתי את תנאי הרכישה|I accept the purchase terms|أوافق على شروط الشراء|Принимаю условия покупки
 termsError|יש לקרוא ולאשר את תנאי הרכישה העדכניים|Review and accept the latest terms|وافق على الشروط الحالية|Примите актуальные условия
-paypal|תשלום מאובטח עם PayPal|Secure payment with PayPal|دفع آمن مع PayPal|Оплата через PayPal
+paypal|חשבון PayPal|PayPal account|حساب PayPal|Счёт PayPal
+card|כרטיס אשראי (מאובטח דרך PayPal)|Credit card (secured by PayPal)|بطاقة ائتمان (آمنة عبر PayPal)|Банковская карта (через PayPal)
+payNow|מעבר לתשלום מאובטח|Continue to secure payment|متابعة إلى الدفع الآمن|Перейти к оплате
+testMode|מצב בדיקה למנהל. אין חיוב, אין צורך בפרטי כרטיס, והלקוחות לא רואים את זה.|Manager test mode. No charge, no card details, hidden from customers.|وضع اختبار للمدير. لا رسوم ولا بيانات بطاقة، ولا يراه العملاء.|Тестовый режим менеджера. Без оплаты и данных карты, клиентам не виден.
+testOrder|הזמנת בדיקה. לא בוצע חיוב.|Test order. No charge was made.|طلب تجريبي. لم يتم أي خصم.|Тестовый заказ. Оплата не списана.
+testShort|בדיקה|Test|اختبار|Тест
+testPay|תשלום לבדיקה|Test payment|دفع تجريبي|Тестовая оплата
 checkPayment|שילמתי, בדיקת התשלום|I paid, check payment|دفعت، تحقق من الدفع|Я оплатил, проверить
 refunded|התשלום הוחזר|Payment refunded|تم رد المبلغ|Оплата возвращена
 paymentError|פתיחת התשלום נכשלה. בדקו את סטטוס ההזמנה לפני ניסיון נוסף.|Payment setup failed. Check order before retrying.|تعذر فتح الدفع. تحقق من الطلب.|Ошибка оплаты. Проверьте заказ.

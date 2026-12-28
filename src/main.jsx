@@ -581,7 +581,10 @@ function App() {
   )
   let banner = s.banners?.[slide] || {},
     categoryOrder = cats.slice()
-  const closed = !db.accepting
+  // Until PayPal is connected, a signed-in manager can rehearse a paid order.
+  const rehearsal =
+    !demo && !db.online && ['owner', 'manager'].includes(user?.role)
+  const closed = !db.accepting && !rehearsal
   const waiting = !products.length && !demo
   const home = (
     <>
@@ -1021,6 +1024,7 @@ function App() {
           <>
             {controls}
             {demo && <div className="noticeBox">{t('noCharge')}</div>}
+            {rehearsal && <div className="noticeBox">{t('testMode')}</div>}
             <form
               onSubmit={submit(async (v) => {
                 if (!remote) throw Error('retry')
@@ -1049,7 +1053,13 @@ function App() {
                   delivery,
                   code,
                   total: remote.total,
+                  test: rehearsal,
                 })
+                if (o.test) {
+                  order({ ...o, paymentStatus: o.paymentStatus || 'pending' })
+                  open('paymentState')
+                  return
+                }
                 if (o.redirect) {
                   // The Android app opens other sites only from a direct tap.
                   if (/; wv\)/.test(navigator.userAgent)) {
@@ -1112,12 +1122,17 @@ function App() {
               <label>
                 {t('payment')}
                 <select name="payment" key={String(delivery)}>
+                  {(db.online || rehearsal) && (
+                    <>
+                      <option value="card">{t('card')}</option>
+                      <option value="paypal">{t('paypal')}</option>
+                    </>
+                  )}
                   {(s.cash || demo) && (
                     <option value={delivery ? 'courier' : 'pickup'}>
                       {t(delivery ? 'courier' : 'collect')}
                     </option>
                   )}
-                  {db.online && <option value="paypal">{t('paypal')}</option>}
                   {demo && <option value="later">{t('later')}</option>}
                 </select>
               </label>
@@ -1159,6 +1174,7 @@ function App() {
         return (
           <>
             <h3>#{receipt.id}</h3>
+            {receipt.test && <div className="noticeBox">{t('testOrder')}</div>}
             <p>{t(receipt.paymentStatus)}</p>
             {receipt.paymentStatus === 'pending' && (
               <div style={{ display: 'grid', gap: 12, marginTop: 16 }}>
@@ -1168,7 +1184,7 @@ function App() {
                     style={{ textAlign: 'center' }}
                     href={receipt.redirect}
                   >
-                    {t('paypal')}
+                    {t('payNow')}
                   </a>
                 )}
                 <button
@@ -1176,9 +1192,10 @@ function App() {
                   disabled={busy}
                   onClick={() =>
                     task(async () => {
-                      const r = await call('paymentState', {
-                        ref: receipt.ref,
-                      })
+                      const r = await call(
+                        receipt.test ? 'testPay' : 'paymentState',
+                        { ref: receipt.ref },
+                      )
                       order({ ...receipt, ...r })
                       if (r.paymentStatus === 'paid') {
                         update({})
@@ -1189,7 +1206,7 @@ function App() {
                     })
                   }
                 >
-                  {t('checkPayment')}
+                  {t(receipt.test ? 'testPay' : 'checkPayment')}
                 </button>
               </div>
             )}
