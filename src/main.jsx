@@ -43,7 +43,16 @@ import {
   SlidersHorizontal,
 } from 'lucide-react'
 import { langs, codes, dict, statuses } from './i18n'
-import { Summary, Receipt, Picture, cash, call, sum, date } from './common'
+import {
+  Summary,
+  Receipt,
+  Picture,
+  cash,
+  call,
+  sum,
+  date,
+  whatsapp,
+} from './common'
 import { quote } from '../pricing'
 import '@fontsource/assistant/400.css'
 import '@fontsource/assistant/600.css'
@@ -1399,11 +1408,7 @@ function App() {
             {s.hours && <p>{s.hours}</p>}
             {s.phone && <a href={'tel:' + s.phone}>{s.phone}</a>}
             {s.email && <a href={'mailto:' + s.email}>{s.email}</a>}
-            {s.whatsapp && (
-              <a href={'https://wa.me/' + s.whatsapp.replace(/\D/g, '')}>
-                WhatsApp
-              </a>
-            )}
+            {s.whatsapp && <a href={whatsapp(s.whatsapp)}>WhatsApp</a>}
             {!s.phone && !s.email && !s.whatsapp && t('missing')}
           </div>
         )

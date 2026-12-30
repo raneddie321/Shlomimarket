@@ -1,5 +1,5 @@
 import React from 'react'
-import { statuses } from './i18n'
+import { statuses, dict } from './i18n'
 export const cash = (n) => <bdi dir="ltr">₪{Number(n).toFixed(2)}</bdi>
 export const sum = (a, f = (x) => x) => a.reduce((s, x) => s + f(x), 0)
 export const date = (d) =>
@@ -13,6 +13,29 @@ export async function call(action, value, table) {
   const data = await r.json()
   if (!r.ok) throw Error(data.error)
   return data
+}
+// WhatsApp needs the country code, while Israelis type 05x numbers.
+export const whatsapp = (phone, message) =>
+  'https://wa.me/' +
+  String(phone).replace(/\D/g, '').replace(/^00/, '').replace(/^0/, '972') +
+  (message ? '?text=' + encodeURIComponent(message) : '')
+export function ContactBuyer({ o, t }) {
+  const message = `שלום ${o.name}, עדכון משלומי מרקט: הזמנה #${o.id} - ${dict[statuses[o.status]][0]}.`
+  return (
+    <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+      <a
+        className="primary"
+        href={whatsapp(o.phone, message)}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {t('messageBuyer')}
+      </a>
+      <a className="primary" href={'tel:' + o.phone.replace(/[^\d+]/g, '')}>
+        {t('callBuyer')}
+      </a>
+    </div>
+  )
 }
 export function Picture({ p, ...props }) {
   return (

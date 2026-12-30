@@ -30,7 +30,7 @@ import {
   Search,
 } from 'lucide-react'
 import { langs, statuses, dict } from './i18n'
-import { call, sum, cash, Picture, Receipt, date } from './common'
+import { call, sum, cash, Picture, Receipt, ContactBuyer, date } from './common'
 import './admin.css'
 const sections = {
   dashboard: ChartNoAxesCombined,
@@ -644,6 +644,7 @@ export default function Admin({
               'status',
               statuses.map((k, i) => [i, t(k)]),
             )}
+            {row.phone && <ContactBuyer o={row} t={t} />}
             {field('internal', 'textarea')}
             <button onClick={() => window.print()}>
               <Printer />

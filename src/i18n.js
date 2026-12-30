@@ -63,6 +63,8 @@ card|כרטיס אשראי (מאובטח דרך PayPal)|Credit card (secured by 
 payNow|מעבר לתשלום מאובטח|Continue to secure payment|متابعة إلى الدفع الآمن|Перейти к оплате
 testMode|מצב בדיקה למנהל. אין חיוב, אין צורך בפרטי כרטיס, והלקוחות לא רואים את זה.|Manager test mode. No charge, no card details, hidden from customers.|وضع اختبار للمدير. لا رسوم ولا بيانات بطاقة، ولا يراه العملاء.|Тестовый режим менеджера. Без оплаты и данных карты, клиентам не виден.
 testOrder|הזמנת בדיקה. לא בוצע חיוב.|Test order. No charge was made.|طلب تجريبي. لم يتم أي خصم.|Тестовый заказ. Оплата не списана.
+messageBuyer|עדכון ללקוח ב־WhatsApp|Update buyer on WhatsApp|تحديث العميل عبر واتساب|Сообщить в WhatsApp
+callBuyer|שיחה ללקוח|Call buyer|اتصال بالعميل|Позвонить клиенту
 testShort|בדיקה|Test|اختبار|Тест
 testPay|תשלום לבדיקה|Test payment|دفع تجريبي|Тестовая оплата
 checkPayment|שילמתי, בדיקת התשלום|I paid, check payment|دفعت، تحقق من الدفع|Я оплатил, проверить
