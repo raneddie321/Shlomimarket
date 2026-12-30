@@ -25,6 +25,7 @@ const space =
 if (!['demo', 'qa', 'store', 'staging'].includes(space))
   throw Error('Invalid namespace')
 const tbl = (n) => space + '_' + n
+const storePhone = '050-8371837'
 export async function setup() {
   const db = {
     products,
@@ -177,6 +178,13 @@ async function snapshot() {
         ' where id=1',
     )
   )[0]
+  // The shop's public number, until the owner first saves the store settings.
+  const first = cache?.settings
+  if (space === 'store' && first?.revision === 1 && !first.phone)
+    Object.assign(first, {
+      phone: storePhone,
+      whatsapp: first.whatsapp || storePhone,
+    })
   return cache
 }
 export async function run(fn) {
