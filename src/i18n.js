@@ -224,7 +224,9 @@ end|סיום|End|النهاية|Конец
 address|כתובת|Address|العنوان|Адрес
 hours|שעות פעילות|Opening hours|ساعات العمل|Часы работы
 about|אודות|About|عن المتجر|О нас
-zones|ערי משלוח מופרדות בפסיקים|Delivery cities, comma separated|مدن التوصيل بفواصل إنجليزية|Города доставки через запятую
+deliveryHours|שעות משלוחים|Delivery hours|ساعات التوصيل|Часы доставки
+deliverTo|אזורי משלוח|Delivery areas|مناطق التوصيل|Зоны доставки
+zones|ערים או אזורי משלוח מופרדים בפסיקים|Delivery cities, comma separated|مدن التوصيل بفواصل إنجليزية|Города доставки через запятую
 free|משלוח חינם מעל|Free delivery from|توصيل مجاني من|Бесплатная доставка от
 owner|בעל העסק|Owner|مالك|Владелец
 manager|מנהל|Manager|مدير|Менеджер

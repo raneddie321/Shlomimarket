@@ -1115,7 +1115,16 @@ function App() {
                       ['apt', 'floor', 'instructions'],
                     )}
                   </div>
-                  {s.zones && <p>{s.zones}</p>}
+                  {s.zones && (
+                    <p>
+                      {t('deliverTo')}: {s.zones}
+                    </p>
+                  )}
+                  {s.deliveryHours && (
+                    <p>
+                      {t('deliveryHours')}: {s.deliveryHours}
+                    </p>
+                  )}
                   {s.minimum > 0 && (
                     <p>
                       {t('minimum')} {cash(s.minimum)}
@@ -1405,7 +1414,21 @@ function App() {
           <div className="contact">
             <p>{s.about || t('shop')}</p>
             {s.address && <p>{s.address}</p>}
-            {s.hours && <p>{s.hours}</p>}
+            {s.hours && (
+              <p>
+                {t('hours')}: {s.hours}
+              </p>
+            )}
+            {s.deliveryHours && (
+              <p>
+                {t('deliveryHours')}: {s.deliveryHours}
+              </p>
+            )}
+            {s.zones && (
+              <p>
+                {t('deliverTo')}: {s.zones}
+              </p>
+            )}
             {s.phone && <a href={'tel:' + s.phone}>{s.phone}</a>}
             {s.email && <a href={'mailto:' + s.email}>{s.email}</a>}
             {s.whatsapp && <a href={whatsapp(s.whatsapp)}>WhatsApp</a>}

@@ -51,3 +51,24 @@ test('coupon validity and inventory', () => {
   for (const qty of [0, -2, 2.5, 26])
     assert.throws(() => quote(db, { 1: qty }, false), /stockError/)
 })
+test('delivery areas may be regions, towns or both', async () => {
+  const { delivers } = await import('./zones.js')
+  const z = 'המרכז, גוש דן, השרון, השפלה'
+  for (const c of [
+    'תל אביב',
+    'תל-אביב יפו',
+    'ת"א',
+    'רמת גן',
+    'קרית אונו',
+    'פתח תקוה',
+    'נתניה',
+    'רחובות',
+    'Tel Aviv',
+  ])
+    assert.equal(delivers(z, c), true, c)
+  for (const c of ['אילת', 'חיפה', 'באר שבע', 'ירושלים', ''])
+    assert.equal(delivers(z, c), c === '', c)
+  assert.equal(delivers('השרון, חיפה', 'חיפה'), true)
+  assert.equal(delivers('השרון', 'רחובות'), false)
+  assert.equal(delivers('A,B', 'C'), false)
+})

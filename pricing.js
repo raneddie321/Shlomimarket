@@ -1,3 +1,4 @@
+import { delivers } from './zones.js'
 export const money = (n) => Math.round(n * 100) / 100
 export function quote(
   db,
@@ -55,15 +56,7 @@ export function quote(
     fee = delivery && (!s.free || amount < s.free) ? s.fee : 0
   if (checkout && (!items.length || (delivery && amount < s.minimum)))
     throw Error('minimum')
-  if (
-    checkout &&
-    delivery &&
-    s.zones &&
-    !s.zones
-      .split(',')
-      .map((z) => z.trim())
-      .includes(city.trim())
-  )
+  if (checkout && delivery && s.zones && !delivers(s.zones, city))
     throw Error('zoneError')
   return {
     items,

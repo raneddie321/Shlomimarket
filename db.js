@@ -25,7 +25,15 @@ const space =
 if (!['demo', 'qa', 'store', 'staging'].includes(space))
   throw Error('Invalid namespace')
 const tbl = (n) => space + '_' + n
-const storePhone = '050-8371837'
+// Shlomi's published details, used until the owner first saves the settings.
+const storeDetails = {
+  phone: '050-8371837',
+  whatsapp: '050-8371837',
+  address: 'דבורה הנביאה 121, תל אביב',
+  hours: 'ראשון עד חמישי 6:00–19:00 · שישי 7:00–13:00',
+  deliveryHours: 'ראשון עד חמישי 7:00–17:00 · שישי 8:00–11:00',
+  zones: 'המרכז, גוש דן, השרון, השפלה',
+}
 export async function setup() {
   const db = {
     products,
@@ -178,13 +186,9 @@ async function snapshot() {
         ' where id=1',
     )
   )[0]
-  // The shop's public number, until the owner first saves the store settings.
   const first = cache?.settings
-  if (space === 'store' && first?.revision === 1 && !first.phone)
-    Object.assign(first, {
-      phone: storePhone,
-      whatsapp: first.whatsapp || storePhone,
-    })
+  if (space === 'store' && first?.revision === 1)
+    for (const [k, v] of Object.entries(storeDetails)) first[k] ||= v
   return cache
 }
 export async function run(fn) {

@@ -718,6 +718,7 @@ export default function Admin({
             <div className="formgrid">
               {['fee', 'minimum', 'free'].map((k) => field(k, 'number'))}
               {field('zones')}
+              {field('deliveryHours')}
             </div>
             <h3>{t('contact')}</h3>
             <div className="formgrid">

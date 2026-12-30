@@ -596,6 +596,7 @@ export default async function handler(req, res) {
             (!v.phone || phoneOk(v.phone)) &&
             (!v.email || emailOk(v.email)) &&
             (!v.whatsapp || phoneOk(v.whatsapp)) &&
+            (!v.deliveryHours || typeof v.deliveryHours === 'string') &&
             Array.isArray(v.banners) &&
             JSON.stringify(v).length < 30000,
         )
