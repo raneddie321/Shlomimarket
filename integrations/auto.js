@@ -7,7 +7,7 @@ import { reportSales } from './sales.js'
 import { reconcilePayments } from './paypal.js'
 import { run, opsGet, opsPut, lease } from '../db.js'
 export const defaults = { auto: false, publish: true, images: true, cat: 0 }
-export const interval = 10 * 60000
+export const interval = 20 * 60000
 const id = () => randomBytes(32).toString('hex')
 export const getConfig = async () => ({
   ...defaults,
